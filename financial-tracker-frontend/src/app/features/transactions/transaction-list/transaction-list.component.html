@@ -1,0 +1,97 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Transactions</h1>
+    <a
+      routerLink="/transactions/new"
+      class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+    >
+      + Add Transaction
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="text-center py-12 text-gray-400">Loading...</div>
+  } @else if (summary()) {
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <app-summary-card label="Balance" [value]="summary()!.balance" type="balance" />
+      <app-summary-card label="Total Income" [value]="summary()!.totalIncome" type="income" />
+      <app-summary-card label="Total Expense" [value]="summary()!.totalExpense" type="expense" />
+    </div>
+
+    <!-- Chart -->
+    <div class="mb-6">
+      <app-expenditure-chart [data]="summary()!.dailyExpenditure" />
+    </div>
+
+    <!-- Transactions Table -->
+    @if (summary()!.data.length === 0) {
+      <div class="bg-white rounded-lg shadow p-12 text-center">
+        <p class="text-gray-400 text-lg mb-4">No transactions yet.</p>
+        <a routerLink="/transactions/new" class="text-blue-600 underline">Add your first transaction</a>
+      </div>
+    } @else {
+      <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-100">
+            @for (t of summary()!.data; track t.id) {
+              <tr
+                class="hover:bg-gray-50 cursor-pointer transition-colors"
+                (click)="navigateToDetail(t.id)"
+              >
+                <td class="px-4 py-3 text-sm text-gray-700">{{ t.date }}</td>
+                <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ t.title }}</td>
+                <td class="px-4 py-3 text-sm text-gray-600">{{ t.category }}</td>
+                <td class="px-4 py-3 text-sm">
+                  <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                    [class]="t.type === 'INCOME' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                  >
+                    {{ t.type }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-sm text-right font-medium"
+                    [class]="t.type === 'INCOME' ? 'text-green-700' : 'text-red-700'">
+                  {{ t.amount | currencyMyr }}
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="flex justify-end gap-2">
+                    <a
+                      [routerLink]="['/transactions', t.id, 'edit']"
+                      (click)="$event.stopPropagation()"
+                      class="text-xs px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
+                    >
+                      Edit
+                    </a>
+                    <button
+                      (click)="openDeleteDialog(t, $event)"
+                      class="text-xs px-3 py-1 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<app-confirm-dialog
+  [isOpen]="deleteTarget() !== null"
+  (confirm)="confirmDelete()"
+  (cancel)="cancelDelete()"
+/>
